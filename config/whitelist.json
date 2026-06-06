@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "entries": [
+    { "source": "home/bashrc", "target": "~/.bashrc", "mode": "copy" },
+    { "source": "home/gitconfig", "target": "~/.gitconfig", "mode": "copy" },
+    { "source": "home/nginx/logrotate.conf", "target": "~/.config/nginx/logrotate.conf", "mode": "link" }
+  ]
+}
