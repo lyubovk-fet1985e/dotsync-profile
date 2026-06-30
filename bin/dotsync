@@ -1,0 +1,105 @@
+#!/usr/bin/env bash
+set -eu
+
+SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT_DIR=$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)
+
+# shellcheck source=../lib/whitelist.sh
+. "$ROOT_DIR/lib/whitelist.sh"
+# shellcheck source=../lib/sync.sh
+. "$ROOT_DIR/lib/sync.sh"
+
+usage() {
+  cat <<'TEXT'
+dotsync - copy whitelisted dotfiles into a destination home
+
+usage: bin/dotsync <command> [options]
+
+commands:
+  plan      print each whitelisted entry and its current state
+  apply     copy or link entries into the destination home
+  verify    list states and exit 1 when anything differs
+
+options:
+  --whitelist PATH  whitelist file (default: config/whitelist.json)
+  --home PATH       destination home directory (default: $HOME)
+  --dry-run         print apply actions without touching files
+  -h, --help        print this text
+TEXT
+}
+
+parse_args() {
+  COMMAND=''
+  WHITELIST="$ROOT_DIR/config/whitelist.json"
+  DEST_HOME="${HOME:-}"
+  DRY_RUN=0
+
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      plan|apply|verify)
+        COMMAND="$1"
+        ;;
+      --whitelist)
+        shift
+        WHITELIST="${1:-}"
+        ;;
+      --home)
+        shift
+        DEST_HOME="${1:-}"
+        ;;
+      --dry-run)
+        DRY_RUN=1
+        ;;
+      -h|--help)
+        usage
+        exit 0
+        ;;
+      *)
+        printf 'dotsync: unknown argument: %s\n' "$1" >&2
+        exit 2
+        ;;
+    esac
+    shift
+  done
+}
+
+main() {
+  parse_args "$@"
+
+  if [ -z "$COMMAND" ]; then
+    usage >&2
+    exit 2
+  fi
+  if [ -z "$DEST_HOME" ]; then
+    printf 'dotsync: destination home is not set\n' >&2
+    exit 2
+  fi
+  if [ ! -f "$WHITELIST" ]; then
+    printf 'dotsync: whitelist not found: %s\n' "$WHITELIST" >&2
+    exit 2
+  fi
+
+  local plan_file
+  plan_file=$(mktemp "${TMPDIR:-/tmp}/dotsync.XXXXXX")
+  # shellcheck disable=SC2064
+  trap "rm -f '$plan_file'" EXIT
+
+  dotsync_plan "$WHITELIST" "$ROOT_DIR" "$DEST_HOME" > "$plan_file"
+
+  case "$COMMAND" in
+    plan)
+      dotsync_render_plan < "$plan_file"
+      ;;
+    verify)
+      dotsync_render_plan < "$plan_file"
+      if dotsync_plan_dirty "$plan_file"; then
+        exit 1
+      fi
+      ;;
+    apply)
+      dotsync_apply_plan "$plan_file" "$DRY_RUN"
+      ;;
+  esac
+}
+
+main "$@"
