@@ -34,7 +34,7 @@ exits non-zero when anything still differs.
 `bin/dotsync` loads `config/whitelist.json`, expands `~` against the
 destination home, and compares each source with its target using `cmp` for
 copies and `readlink` for links. Nothing outside the whitelist is read or
-written.
+written, so an unexpected file in `$HOME` is never touched.
 
 ## Whitelist format
 
@@ -51,6 +51,9 @@ written.
 - `source` is a repo-relative path and may not be absolute or contain `..`.
 - `target` is expanded against `--home`.
 - `mode` is `copy` or `link`; links use `ln -sfn`.
+
+The sample entries point at files you keep under `home/` in your own fork;
+they are only a template.
 
 ## Commands and exit codes
 
