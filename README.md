@@ -48,12 +48,14 @@ written, so an unexpected file in `$HOME` is never touched.
 }
 ```
 
-- `source` is a repo-relative path and may not be absolute or contain `..`.
-- `target` is expanded against `--home`.
-- `mode` is `copy` or `link`; links use `ln -sfn`.
+| field | required | notes |
+| --- | --- | --- |
+| `source` | yes | repo-relative, no leading slash, no `..` segment |
+| `target` | yes | `~` expands against `--home`, unique per entry |
+| `mode` | no | `copy` (default) or `link` |
 
-The sample entries point at files you keep under `home/` in your own fork;
-they are only a template.
+The loader exits 2 on an empty entry list, a missing field, an unsafe source,
+an unknown mode, or a duplicated target.
 
 ## Commands and exit codes
 
